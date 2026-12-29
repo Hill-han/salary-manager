@@ -282,3 +282,78 @@ int salary_add(SalaryRecord *r)
     g_salaryCount++;
     return RES_OK;
 }
+
+/* 修改工资记录：记录序号不变，可改职工、金额和日期 */
+int salary_update(const char *recordId, const SalaryRecord *newData)
+{
+    int i;
+    int index = -1;
+    SalaryRecord candidate;
+
+    if (recordId == NULL || newData == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_salaryCount; i++) {
+        if (strcmp(g_salaries[i].recordId, recordId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    if (strlen(newData->empId) >= sizeof(candidate.empId) ||
+        strlen(newData->issueDate) >= sizeof(candidate.issueDate)) {
+        return RES_INVALID;
+    }
+
+    candidate = g_salaries[index];
+    strcpy(candidate.empId, newData->empId);
+    candidate.basePay = newData->basePay;
+    candidate.dutyPay = newData->dutyPay;
+    candidate.allowance = newData->allowance;
+    candidate.medicalInsurance = newData->medicalInsurance;
+    candidate.bonus = newData->bonus;
+    candidate.housingFund = newData->housingFund;
+    candidate.otherDeduction = newData->otherDeduction;
+    strcpy(candidate.issueDate, newData->issueDate);
+
+    if (!salary_validate(&candidate)) {
+        return RES_INVALID;
+    }
+    if (!emp_exists(candidate.empId)) {
+        return RES_NOT_FOUND;
+    }
+
+    g_salaries[index] = candidate;
+    return RES_OK;
+}
+
+/* 删除工资记录 */
+int salary_delete(const char *recordId)
+{
+    int i;
+    int index = -1;
+
+    if (recordId == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_salaryCount; i++) {
+        if (strcmp(g_salaries[i].recordId, recordId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    for (i = index; i < g_salaryCount - 1; i++) {
+        g_salaries[i] = g_salaries[i + 1];
+    }
+    g_salaryCount--;
+    return RES_OK;
+}

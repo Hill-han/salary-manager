@@ -24,4 +24,8 @@ int emp_count_by_dept_name(const char *deptName);
 /* 新增职工：检查字段、部门是否存在、编号和身份证号是否重复 */
 int emp_add(const Employee *e);
 
+int emp_update(const char *empId, const Employee *newData);
+int emp_delete(const char *empId);
+int emp_replace_dept_name(const char *oldName, const char *newName);
+
 #endif

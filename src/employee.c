@@ -1,5 +1,6 @@
 #include "employee.h"
 #include "department.h"
+#include "salary.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -159,4 +160,111 @@ int emp_add(const Employee *e)
     g_emps[g_empCount] = *e;
     g_empCount++;
     return RES_OK;
+}
+
+/* 修改职工：职工编号不变，可改其他字段 */
+int emp_update(const char *empId, const Employee *newData)
+{
+    int i;
+    int index = -1;
+    Employee candidate;
+
+    if (empId == NULL || newData == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].empId, empId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    if (strlen(newData->idCard) >= sizeof(candidate.idCard) ||
+        strlen(newData->name) >= sizeof(candidate.name) ||
+        strlen(newData->address) >= sizeof(candidate.address) ||
+        strlen(newData->phone) >= sizeof(candidate.phone) ||
+        strlen(newData->deptName) >= sizeof(candidate.deptName)) {
+        return RES_INVALID;
+    }
+
+    candidate = g_emps[index];
+    strcpy(candidate.idCard, newData->idCard);
+    strcpy(candidate.name, newData->name);
+    strcpy(candidate.address, newData->address);
+    strcpy(candidate.phone, newData->phone);
+    strcpy(candidate.deptName, newData->deptName);
+
+    if (!employee_validate(&candidate)) {
+        return RES_INVALID;
+    }
+    if (!dept_exists_by_name(candidate.deptName)) {
+        return RES_NOT_FOUND;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (i != index && strcmp(g_emps[i].idCard, candidate.idCard) == 0) {
+            return RES_DUPLICATE;
+        }
+    }
+
+    g_emps[index] = candidate;
+    return RES_OK;
+}
+
+/* 删除职工：有工资记录时禁止删除 */
+int emp_delete(const char *empId)
+{
+    int i;
+    int index = -1;
+
+    if (empId == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].empId, empId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    if (salary_count_by_emp(empId) > 0) {
+        return RES_RELATED;
+    }
+
+    for (i = index; i < g_empCount - 1; i++) {
+        g_emps[i] = g_emps[i + 1];
+    }
+    g_empCount--;
+    return RES_OK;
+}
+
+/* 部门改名时，批量替换职工表中的部门名称 */
+int emp_replace_dept_name(const char *oldName, const char *newName)
+{
+    int i;
+    int count = 0;
+
+    if (oldName == NULL || newName == NULL) {
+        return 0;
+    }
+    if (strlen(newName) >= NAME_LEN) {
+        return 0;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].deptName, oldName) == 0) {
+            strcpy(g_emps[i].deptName, newName);
+            count++;
+        }
+    }
+
+    return count;
 }

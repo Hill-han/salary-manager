@@ -32,6 +32,9 @@ int dept_exists_by_name(const char *name);
 /*新增部门；检查非空，长度，重复，字符和50个上限*/
 int dept_add(const Department *d);
 
+int dept_update(const char *deptId, const Department *newData);
+int dept_delete(const char *deptId);
+
 #endif 
 
  

@@ -1,4 +1,5 @@
 #include "department.h"
+#include "employee.h"
 #include <string.h>
 
 /* 部门数据：固定数组，最多 50 个，数据保存在本文件内部 */
@@ -140,5 +141,88 @@ int dept_add(const Department *d)
 
     g_depts[g_deptCount] = *d;
     g_deptCount++;
+    return RES_OK;
+}
+/* 修改部门：编号不变，可改名称、地点、电话；改名时同步职工的部门名称 */
+int dept_update(const char *deptId, const Department *newData)
+{
+    int i;
+    int index = -1;
+    Department candidate;
+    char oldName[NAME_LEN];
+
+    if (deptId == NULL || newData == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_deptCount; i++) {
+        if (strcmp(g_depts[i].deptId, deptId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    if (strlen(newData->name) >= sizeof(candidate.name) ||
+        strlen(newData->location) >= sizeof(candidate.location) ||
+        strlen(newData->phone) >= sizeof(candidate.phone)) {
+        return RES_INVALID;
+    }
+
+    candidate = g_depts[index];
+    strcpy(candidate.name, newData->name);
+    strcpy(candidate.location, newData->location);
+    strcpy(candidate.phone, newData->phone);
+
+    if (!dept_validate(&candidate)) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_deptCount; i++) {
+        if (i != index && strcmp(g_depts[i].name, candidate.name) == 0) {
+            return RES_DUPLICATE;
+        }
+    }
+
+    strcpy(oldName, g_depts[index].name);
+    g_depts[index] = candidate;
+
+    if (strcmp(oldName, candidate.name) != 0) {
+        emp_replace_dept_name(oldName, candidate.name);
+    }
+
+    return RES_OK;
+}
+
+/* 删除部门：有职工时禁止删除 */
+int dept_delete(const char *deptId)
+{
+    int i;
+    int index = -1;
+
+    if (deptId == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_deptCount; i++) {
+        if (strcmp(g_depts[i].deptId, deptId) == 0) {
+            index = i;
+            break;
+        }
+    }
+    if (index < 0) {
+        return RES_NOT_FOUND;
+    }
+
+    if (emp_count_by_dept_name(g_depts[index].name) > 0) {
+        return RES_RELATED;
+    }
+
+    for (i = index; i < g_deptCount - 1; i++) {
+        g_depts[i] = g_depts[i + 1];
+    }
+    g_deptCount--;
     return RES_OK;
 }

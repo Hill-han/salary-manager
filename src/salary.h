@@ -31,4 +31,7 @@ int salary_calc(const SalaryRecord *r,
 /* 新增工资记录；记录序号为空时自动生成 */
 int salary_add(SalaryRecord *r);
 
+int salary_update(const char *recordId, const SalaryRecord *newData);
+int salary_delete(const char *recordId);
+
 #endif
