@@ -6,7 +6,14 @@
 #include "employee.h"
 #include "salary.h"
 #include "fileio.h"
+#include "stats.h"
 
+static void ui_department_query_id(void);
+static void ui_employee_query_id(void);
+static void ui_employee_query_name(void);
+static void ui_salary_query_id(void);
+static void ui_salary_by_emp(void);
+static void ui_stats_menu(void);
 static void print_main_menu(void)
 {
     printf("\n===== 职工工资管理系统 =====\n");
@@ -217,7 +224,8 @@ static void ui_department_menu(void)
         printf("1. 新增部门\n");
         printf("2. 修改部门\n");
         printf("3. 删除部门\n");
-        printf("4. 显示全部部门\n");
+        printf("4. 按编号查询\n");
+        printf("5. 显示全部部门\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -235,6 +243,9 @@ static void ui_department_menu(void)
                 ui_department_delete();
                 break;
             case 4:
+                ui_department_query_id();
+                break;
+            case 5:
                 ui_department_show();
                 break;
             case 0:
@@ -419,7 +430,10 @@ static void ui_employee_menu(void)
         printf("1. 新增职工\n");
         printf("2. 修改职工\n");
         printf("3. 删除职工\n");
-        printf("4. 显示全部职工\n");
+        printf("4. 按编号查询\n");
+        printf("5. 按姓名查询\n");
+        printf("6. 显示全部职工\n");
+        printf("7. 批量导入职工\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -437,7 +451,16 @@ static void ui_employee_menu(void)
                 ui_employee_delete();
                 break;
             case 4:
+                ui_employee_query_id();
+                break;
+            case 5:
+                ui_employee_query_name();
+                break;
+            case 6:
                 ui_employee_show();
+                break;
+            case 7:
+                printf("【批量导入职工】功能将在后续实现。\n");
                 break;
             case 0:
                 return;
@@ -642,7 +665,9 @@ static void ui_salary_menu(void)
         printf("1. 录入工资记录\n");
         printf("2. 修改工资记录\n");
         printf("3. 删除工资记录\n");
-        printf("4. 显示全部工资记录\n");
+        printf("4. 按记录序号查询\n");
+        printf("5. 按职工编号显示工资记录\n");
+        printf("6. 显示全部工资记录\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -660,6 +685,12 @@ static void ui_salary_menu(void)
                 ui_salary_delete();
                 break;
             case 4:
+                ui_salary_query_id();
+                break;
+            case 5:
+                ui_salary_by_emp();
+                break;
+            case 6:
                 ui_salary_show();
                 break;
             case 0:
@@ -671,6 +702,354 @@ static void ui_salary_menu(void)
     }
 }
 
+/* 部门按编号查询 */
+static void ui_department_query_id(void)
+{
+    char deptId[ID_LEN];
+    Department d;
+
+    if (!util_read_str("请输入部门编号：", deptId, sizeof(deptId))) {
+        return;
+    }
+    if (dept_find(deptId, &d) != RES_OK) {
+        printf("未找到该部门。\n");
+        return;
+    }
+
+    printf("部门信息：\n");
+    ui_print_department(&d);
+}
+
+/* 职工按编号查询 */
+static void ui_employee_query_id(void)
+{
+    char empId[ID_LEN];
+    Employee e;
+
+    if (!util_read_str("请输入职工编号：", empId, sizeof(empId))) {
+        return;
+    }
+    if (emp_find(empId, &e) != RES_OK) {
+        printf("未找到该职工。\n");
+        return;
+    }
+
+    printf("职工信息：\n");
+    ui_print_employee(&e);
+}
+
+/* 职工按姓名子串查询 */
+static void ui_employee_query_name(void)
+{
+    char keyword[NAME_LEN];
+    Employee e;
+    int i;
+    int n;
+    int found = 0;
+
+    if (!util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword))) {
+        return;
+    }
+
+    n = emp_count();
+    for (i = 0; i < n; i++) {
+        if (emp_get(i, &e) != RES_OK) {
+            continue;
+        }
+        if (strstr(e.name, keyword) != NULL) {
+            if (!found) {
+                printf("查询结果：\n");
+            }
+            found++;
+            printf("%d. ", found);
+            ui_print_employee(&e);
+        }
+    }
+
+    if (!found) {
+        printf("未找到姓名匹配的职工。\n");
+    }
+}
+
+/* 工资按记录序号查询 */
+static void ui_salary_query_id(void)
+{
+    char recordId[ID_LEN];
+    SalaryRecord s;
+
+    if (!util_read_str("请输入工资记录序号：", recordId, sizeof(recordId))) {
+        return;
+    }
+    if (salary_find(recordId, &s) != RES_OK) {
+        printf("未找到该工资记录。\n");
+        return;
+    }
+
+    printf("工资记录：\n");
+    ui_print_salary(&s);
+}
+
+/* 按职工编号显示其全部工资记录 */
+static void ui_salary_by_emp(void)
+{
+    char empId[ID_LEN];
+    Employee e;
+    SalaryRecord s;
+    int i;
+    int n;
+    int found = 0;
+
+    if (!util_read_str("请输入职工编号：", empId, sizeof(empId))) {
+        return;
+    }
+    if (emp_find(empId, &e) != RES_OK) {
+        printf("未找到该职工。\n");
+        return;
+    }
+
+    n = salary_count();
+    for (i = 0; i < n; i++) {
+        if (salary_get(i, &s) != RES_OK) {
+            continue;
+        }
+        if (strcmp(s.empId, empId) == 0) {
+            if (!found) {
+                printf("\n职工 %s（%s）的工资记录：\n", e.empId, e.name);
+            }
+            found++;
+            printf("%d. ", found);
+            ui_print_salary(&s);
+        }
+    }
+
+    if (!found) {
+        printf("该职工暂无工资记录。\n");
+    }
+}
+
+/* 职工工资信息表：每名职工显示最新一条工资记录 */
+static void ui_employee_salary_table(void)
+{
+    OverallStats overall;
+    Employee e;
+    SalaryRecord latest;
+    int i;
+    int n;
+
+    n = emp_count();
+    if (n == 0) {
+        printf("暂无职工数据。\n");
+        return;
+    }
+    if (stats_overall(&overall) != RES_OK) {
+        printf("统计失败。\n");
+        return;
+    }
+
+    printf("\n===== 职工工资信息表 =====\n");
+    for (i = 0; i < n; i++) {
+        if (emp_get(i, &e) != RES_OK) {
+            continue;
+        }
+
+        printf("\n%d. 编号：%s  姓名：%s  部门：%s\n",
+               i + 1, e.empId, e.name, e.deptName);
+        if (salary_latest_by_emp(e.empId, &latest) == RES_OK) {
+            printf("最新工资记录：\n");
+            ui_print_salary(&latest);
+        } else {
+            printf("无工资记录。\n");
+        }
+    }
+
+    printf("\n===== 总体统计 =====\n");
+    printf("职工总人数：%d，有工资记录人数：%d\n",
+           overall.totalEmployees, overall.withSalary);
+    if (overall.withSalary == 0) {
+        printf("暂无工资数据。\n");
+        return;
+    }
+
+    printf("应发工资总额：%.2f，平均：%.2f，最高：%.2f，最低：%.2f\n",
+           overall.grossTotal, overall.grossAvg,
+           overall.grossMax, overall.grossMin);
+    printf("实发工资总额：%.2f，平均：%.2f，最高：%.2f，最低：%.2f\n",
+           overall.netTotal, overall.netAvg,
+           overall.netMax, overall.netMin);
+    printf("各项平均：基本 %.2f，职务 %.2f，津贴 %.2f，医疗 %.2f，奖金 %.2f，公积金 %.2f，其他扣除 %.2f\n",
+           overall.compAvg[0], overall.compAvg[1], overall.compAvg[2],
+           overall.compAvg[3], overall.compAvg[4], overall.compAvg[5],
+           overall.compAvg[6]);
+}
+
+/* 按姓名查询工资及平均工资 */
+static void ui_name_salary_query(void)
+{
+    char keyword[NAME_LEN];
+    Employee e;
+    SalaryRecord latest;
+    SalaryRecord s;
+    double gross;
+    double net;
+    double sumGross;
+    double sumNet;
+    int i;
+    int j;
+    int n;
+    int salaryN;
+    int found = 0;
+
+    if (!util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword))) {
+        return;
+    }
+
+    n = emp_count();
+    for (i = 0; i < n; i++) {
+        if (emp_get(i, &e) != RES_OK) {
+            continue;
+        }
+        if (strstr(e.name, keyword) == NULL) {
+            continue;
+        }
+
+        found++;
+        printf("\n职工编号：%s  姓名：%s  部门：%s\n",
+               e.empId, e.name, e.deptName);
+
+        if (salary_latest_by_emp(e.empId, &latest) == RES_OK) {
+            printf("最新工资记录：\n");
+            ui_print_salary(&latest);
+        } else {
+            printf("无工资记录。\n");
+        }
+
+        salaryN = 0;
+        sumGross = 0.0;
+        sumNet = 0.0;
+        for (j = 0; j < salary_count(); j++) {
+            if (salary_get(j, &s) != RES_OK) {
+                continue;
+            }
+            if (strcmp(s.empId, e.empId) != 0) {
+                continue;
+            }
+            salary_calc(&s, NULL, &gross, &net);
+            sumGross += gross;
+            sumNet += net;
+            salaryN++;
+        }
+
+        if (salaryN > 0) {
+            printf("该职工共有 %d 条工资记录，平均应发：%.2f，平均实发：%.2f\n",
+                   salaryN, sumGross / salaryN, sumNet / salaryN);
+        }
+    }
+
+    if (!found) {
+        printf("未找到姓名匹配的职工。\n");
+    }
+}
+
+/* 分档统计 */
+static void ui_bucket_stats(void)
+{
+    BucketStats b;
+
+    if (stats_buckets(&b) != RES_OK) {
+        printf("统计失败。\n");
+        return;
+    }
+    if (b.totalEmployees == 0) {
+        printf("暂无职工数据。\n");
+        return;
+    }
+
+    printf("\n===== 分档统计 =====\n");
+    printf("职工总人数：%d\n", b.totalEmployees);
+    printf("1. 高档（前三项合计 > 3000）：%d 人，占 %.2f%%\n",
+           b.count[0], b.percent[0]);
+    printf("2. 中档（2000 < 前三项合计 <= 3000）：%d 人，占 %.2f%%\n",
+           b.count[1], b.percent[1]);
+    printf("3. 低档（1000 < 前三项合计 <= 2000）：%d 人，占 %.2f%%\n",
+           b.count[2], b.percent[2]);
+    printf("4. 未纳入（无工资记录或前三项合计 <= 1000）：%d 人，占 %.2f%%\n",
+           b.lowCount + b.noSalaryCount, b.uncountedPercent);
+    printf("   其中无工资记录 %d 人，前三项合计 <= 1000 的 %d 人\n",
+           b.noSalaryCount, b.lowCount);
+}
+
+/* 部门工资统计 */
+static void ui_department_stats(void)
+{
+    DepartmentStat ds;
+    int i;
+    int n;
+
+    n = dept_count();
+    if (n == 0) {
+        printf("暂无部门数据。\n");
+        return;
+    }
+
+    printf("\n===== 部门工资统计 =====\n");
+    for (i = 0; i < n; i++) {
+        if (stats_department(i, &ds) != RES_OK) {
+            continue;
+        }
+
+        printf("\n部门：%s（%s）\n", ds.deptName, ds.deptId);
+        printf("职工人数：%d，有工资记录人数：%d\n",
+               ds.totalEmployees, ds.withSalary);
+        if (ds.withSalary == 0) {
+            printf("暂无工资数据。\n");
+            continue;
+        }
+
+        printf("应发总额：%.2f，平均：%.2f，最高：%.2f，最低：%.2f\n",
+               ds.grossTotal, ds.grossAvg, ds.grossMax, ds.grossMin);
+        printf("实发总额：%.2f，平均：%.2f，最高：%.2f，最低：%.2f\n",
+               ds.netTotal, ds.netAvg, ds.netMax, ds.netMin);
+    }
+}
+
+/* 查询与统计子菜单 */
+static void ui_stats_menu(void)
+{
+    int choice;
+
+    for (;;) {
+        printf("\n--- 查询与统计 ---\n");
+        printf("1. 职工工资信息表\n");
+        printf("2. 按姓名查询工资及平均工资\n");
+        printf("3. 分档统计\n");
+        printf("4. 部门工资统计\n");
+        printf("0. 返回上一级\n");
+
+        if (!util_read_int("请选择：", &choice)) {
+            return;
+        }
+
+        switch (choice) {
+            case 1:
+                ui_employee_salary_table();
+                break;
+            case 2:
+                ui_name_salary_query();
+                break;
+            case 3:
+                ui_bucket_stats();
+                break;
+            case 4:
+                ui_department_stats();
+                break;
+            case 0:
+                return;
+            default:
+                printf("没有这个菜单编号，请重新输入。\n");
+                break;
+        }
+    }
+}
 int ui_run(void)
 {
     int choice;
@@ -693,7 +1072,7 @@ int ui_run(void)
                 ui_salary_menu();
                 break;
             case 4:
-                printf("【查询与统计】功能将在后续实现。\n");
+                ui_stats_menu();
                 break;
             case 5:
                 printf("【文件管理】功能将在后续实现。\n");
