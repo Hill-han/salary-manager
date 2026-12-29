@@ -15,6 +15,9 @@ static void ui_salary_query_id(void);
 static void ui_salary_by_emp(void);
 static void ui_stats_menu(void);
 static void ui_employee_import(void);
+static void ui_department_sort(void);
+static void ui_employee_sort(void);
+static void ui_salary_sort(void);
 static void print_main_menu(void)
 {
     printf("\n===== 职工工资管理系统 =====\n");
@@ -227,6 +230,7 @@ static void ui_department_menu(void)
         printf("3. 删除部门\n");
         printf("4. 按编号查询\n");
         printf("5. 显示全部部门\n");
+        printf("6. 排序\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -248,6 +252,9 @@ static void ui_department_menu(void)
                 break;
             case 5:
                 ui_department_show();
+                break;
+            case 6:
+                ui_department_sort();
                 break;
             case 0:
                 return;
@@ -435,6 +442,7 @@ static void ui_employee_menu(void)
         printf("5. 按姓名查询\n");
         printf("6. 显示全部职工\n");
         printf("7. 批量导入职工\n");
+        printf("8. 排序\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -462,6 +470,9 @@ static void ui_employee_menu(void)
                 break;
             case 7:
                 ui_employee_import();
+                break;
+            case 8:
+                ui_employee_sort();
                 break;
             case 0:
                 return;
@@ -669,6 +680,7 @@ static void ui_salary_menu(void)
         printf("4. 按记录序号查询\n");
         printf("5. 按职工编号显示工资记录\n");
         printf("6. 显示全部工资记录\n");
+        printf("7. 排序\n");
         printf("0. 返回上一级\n");
 
         if (!util_read_int("请选择：", &choice)) {
@@ -693,6 +705,9 @@ static void ui_salary_menu(void)
                 break;
             case 6:
                 ui_salary_show();
+                break;
+            case 7:
+                ui_salary_sort();
                 break;
             case 0:
                 return;
@@ -1164,6 +1179,78 @@ static void ui_file_menu(void)
                 break;
         }
     }
+}
+/* 部门排序 */
+static void ui_department_sort(void)
+{
+    int key;
+    int desc;
+    int ret;
+
+    if (!util_read_int("排序字段（0=编号，1=名称）：", &key)) {
+        return;
+    }
+    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+        return;
+    }
+
+    ret = dept_sort(key, desc);
+    if (ret != RES_OK) {
+        printf("排序失败：请输入正确的字段编号和方向。\n");
+        return;
+    }
+
+    printf("排序完成。\n");
+    ui_department_show();
+}
+
+/* 职工排序 */
+static void ui_employee_sort(void)
+{
+    int key;
+    int desc;
+    int ret;
+
+    if (!util_read_int("排序字段（0=编号，1=姓名，2=部门名称）：", &key)) {
+        return;
+    }
+    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+        return;
+    }
+
+    ret = emp_sort(key, desc);
+    if (ret != RES_OK) {
+        printf("排序失败：请输入正确的字段编号和方向。\n");
+        return;
+    }
+
+    printf("排序完成。\n");
+    ui_employee_show();
+}
+
+/* 工资记录排序 */
+static void ui_salary_sort(void)
+{
+    int key;
+    int desc;
+    int ret;
+
+    if (!util_read_int("排序字段（0=记录序号，1=发放日期，2=应发工资，3=实发工资）：",
+                       &key)) {
+        return;
+    }
+    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+        return;
+    }
+
+    ret = salary_sort(key, desc);
+    if (ret != RES_OK) {
+        printf("排序失败：请输入正确的字段编号和方向。\n");
+        return;
+    }
+
+    printf("排序完成。\n");
+    ui_salary_show();
 }
 int ui_run(void)
 {

@@ -226,3 +226,41 @@ int dept_delete(const char *deptId)
     g_deptCount--;
     return RES_OK;
 }
+
+/* ≤ø√≈≈≈–Ú£∫key=0 ∞¥±‡∫≈£¨key=1 ∞¥√˚≥∆£ªdesc=0 …˝–Ú£¨1 Ωµ–Ú */
+int dept_sort(int key, int desc)
+{
+    int i;
+    int j;
+    int cmp;
+    Department tmp;
+
+    if ((key != 0 && key != 1) || (desc != 0 && desc != 1)) {
+        return RES_INVALID;
+    }
+
+    for (i = 1; i < g_deptCount; i++) {
+        tmp = g_depts[i];
+        j = i - 1;
+
+        while (j >= 0) {
+            if (key == 0) {
+                cmp = strcmp(g_depts[j].deptId, tmp.deptId);
+            } else {
+                cmp = strcmp(g_depts[j].name, tmp.name);
+            }
+            if (desc) {
+                cmp = -cmp;
+            }
+            if (cmp <= 0) {
+                break;
+            }
+            g_depts[j + 1] = g_depts[j];
+            j--;
+        }
+
+        g_depts[j + 1] = tmp;
+    }
+
+    return RES_OK;
+}

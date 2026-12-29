@@ -34,4 +34,6 @@ int salary_add(SalaryRecord *r);
 int salary_update(const char *recordId, const SalaryRecord *newData);
 int salary_delete(const char *recordId);
 
+int salary_sort(int key, int desc);
+
 #endif

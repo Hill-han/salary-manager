@@ -28,4 +28,6 @@ int emp_update(const char *empId, const Employee *newData);
 int emp_delete(const char *empId);
 int emp_replace_dept_name(const char *oldName, const char *newName);
 
+int emp_sort(int key, int desc);
+
 #endif

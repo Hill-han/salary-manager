@@ -35,6 +35,8 @@ int dept_add(const Department *d);
 int dept_update(const char *deptId, const Department *newData);
 int dept_delete(const char *deptId);
 
+int dept_sort(int key, int desc);
+
 #endif 
 
  

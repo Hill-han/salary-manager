@@ -357,3 +357,57 @@ int salary_delete(const char *recordId)
     g_salaryCount--;
     return RES_OK;
 }
+/* 工资记录排序：key=0 序号，1 日期，2 应发，3 实发；desc=0 升序，1 降序 */
+int salary_sort(int key, int desc)
+{
+    int i;
+    int j;
+    int cmp;
+    double left;
+    double right;
+    SalaryRecord tmp;
+
+    if ((key < 0 || key > 3) || (desc != 0 && desc != 1)) {
+        return RES_INVALID;
+    }
+
+    for (i = 1; i < g_salaryCount; i++) {
+        tmp = g_salaries[i];
+        j = i - 1;
+
+        while (j >= 0) {
+            if (key == 0) {
+                cmp = strcmp(g_salaries[j].recordId, tmp.recordId);
+            } else if (key == 1) {
+                cmp = strcmp(g_salaries[j].issueDate, tmp.issueDate);
+            } else {
+                if (key == 2) {
+                    salary_calc(&g_salaries[j], NULL, &left, NULL);
+                    salary_calc(&tmp, NULL, &right, NULL);
+                } else {
+                    salary_calc(&g_salaries[j], NULL, NULL, &left);
+                    salary_calc(&tmp, NULL, NULL, &right);
+                }
+                if (left < right) {
+                    cmp = -1;
+                } else if (left > right) {
+                    cmp = 1;
+                } else {
+                    cmp = strcmp(g_salaries[j].recordId, tmp.recordId);
+                }
+            }
+            if (desc) {
+                cmp = -cmp;
+            }
+            if (cmp <= 0) {
+                break;
+            }
+            g_salaries[j + 1] = g_salaries[j];
+            j--;
+        }
+
+        g_salaries[j + 1] = tmp;
+    }
+
+    return RES_OK;
+}

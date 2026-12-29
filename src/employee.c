@@ -268,3 +268,42 @@ int emp_replace_dept_name(const char *oldName, const char *newName)
 
     return count;
 }
+/* 职工排序：key=0 编号，1 姓名，2 部门名称；desc=0 升序，1 降序 */
+int emp_sort(int key, int desc)
+{
+    int i;
+    int j;
+    int cmp;
+    Employee tmp;
+
+    if ((key < 0 || key > 2) || (desc != 0 && desc != 1)) {
+        return RES_INVALID;
+    }
+
+    for (i = 1; i < g_empCount; i++) {
+        tmp = g_emps[i];
+        j = i - 1;
+
+        while (j >= 0) {
+            if (key == 0) {
+                cmp = strcmp(g_emps[j].empId, tmp.empId);
+            } else if (key == 1) {
+                cmp = strcmp(g_emps[j].name, tmp.name);
+            } else {
+                cmp = strcmp(g_emps[j].deptName, tmp.deptName);
+            }
+            if (desc) {
+                cmp = -cmp;
+            }
+            if (cmp <= 0) {
+                break;
+            }
+            g_emps[j + 1] = g_emps[j];
+            j--;
+        }
+
+        g_emps[j + 1] = tmp;
+    }
+
+    return RES_OK;
+}
