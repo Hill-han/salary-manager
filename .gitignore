@@ -1,0 +1,23 @@
+# Windows
+Thumbs.db
+Desktop.ini
+
+# ????
+*.o
+*.obj
+*.exe
+*.dll
+*.a
+*.out
+Makefile.win
+*.layout
+
+# IDE ?????
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.tmp
+*.log
+*.bak
