@@ -1,4 +1,4 @@
-#include <stdio.h>
+#include <stdio.h>	 
 #include "ui_console.h"
 #include "util.h"
 
@@ -19,7 +19,7 @@ int ui_run(void)
 
     for (;;) {
         print_main_menu();
-        if (!util_read_int("请输入菜单编号: ", &choice)) {
+        if (util_read_int("请输入菜单编号: ", &choice) == 0) {
             printf("\n输入结束，程序退出。\n");
             return 0;
         }
