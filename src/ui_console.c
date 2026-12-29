@@ -3,6 +3,7 @@
 #include "util.h"
 #include "department.h"
 #include "employee.h"
+#include "salary.h"
 #include "fileio.h"
 
 static void print_main_menu(void)
@@ -205,6 +206,125 @@ static void ui_employee_menu(void)
     }
 }
 
+/* 录入工资记录 */
+static void ui_salary_add(void)
+{
+    SalaryRecord s;
+    int ret;
+
+    s.recordId[0] = '\0';
+
+    if (!util_read_str("请输入职工编号：", s.empId, sizeof(s.empId))) {
+        return;
+    }
+    if (!util_read_money("请输入基本工资：", &s.basePay)) {
+        return;
+    }
+    if (!util_read_money("请输入职务工资：", &s.dutyPay)) {
+        return;
+    }
+    if (!util_read_money("请输入津贴：", &s.allowance)) {
+        return;
+    }
+    if (!util_read_money("请输入医疗保险：", &s.medicalInsurance)) {
+        return;
+    }
+    if (!util_read_money("请输入奖金：", &s.bonus)) {
+        return;
+    }
+    if (!util_read_money("请输入公积金：", &s.housingFund)) {
+        return;
+    }
+    if (!util_read_money("请输入其他扣除项：", &s.otherDeduction)) {
+        return;
+    }
+    if (!util_read_date("请输入发放日期（YYYY-MM-DD）：",
+                        s.issueDate, sizeof(s.issueDate))) {
+        return;
+    }
+
+    ret = salary_add(&s);
+    if (ret == RES_OK) {
+        if (file_save_all() == RES_OK) {
+            printf("工资记录新增成功，记录序号：%s，已保存。\n", s.recordId);
+        } else {
+            printf("工资记录新增成功，记录序号：%s，但保存文件失败。\n", s.recordId);
+        }
+    } else if (ret == RES_DUPLICATE) {
+        printf("新增失败：工资记录序号重复。\n");
+    } else if (ret == RES_NOT_FOUND) {
+        printf("新增失败：职工编号不存在。\n");
+    } else if (ret == RES_INVALID) {
+        printf("新增失败：金额、日期或字段不合法。\n");
+    } else if (ret == RES_NO_MEMORY) {
+        printf("新增失败：内存不足。\n");
+    } else {
+        printf("新增失败，错误码：%d。\n", ret);
+    }
+}
+
+/* 显示全部工资记录 */
+static void ui_salary_show(void)
+{
+    int i;
+    int n;
+    SalaryRecord s;
+    double firstThree;
+    double gross;
+    double net;
+
+    n = salary_count();
+    if (n == 0) {
+        printf("暂无工资记录。\n");
+        return;
+    }
+
+    printf("\n工资记录列表：\n");
+    for (i = 0; i < n; i++) {
+        if (salary_get(i, &s) == RES_OK) {
+            salary_calc(&s, &firstThree, &gross, &net);
+            printf("%d. 序号：%s  职工：%s  日期：%s\n",
+                   i + 1, s.recordId, s.empId, s.issueDate);
+            printf("   基本：%.2f  职务：%.2f  津贴：%.2f  医疗：%.2f\n",
+                   s.basePay, s.dutyPay, s.allowance, s.medicalInsurance);
+            printf("   奖金：%.2f  公积金：%.2f  其他扣除：%.2f\n",
+                   s.bonus, s.housingFund, s.otherDeduction);
+            printf("   前三项：%.2f  应发：%.2f  实发：%.2f\n",
+                   firstThree, gross, net);
+        }
+    }
+}
+
+/* 工资管理子菜单 */
+static void ui_salary_menu(void)
+{
+    int choice;
+
+    for (;;) {
+        printf("\n--- 工资管理 ---\n");
+        printf("1. 录入工资记录\n");
+        printf("2. 显示全部工资记录\n");
+        printf("0. 返回上一级\n");
+
+        if (!util_read_int("请选择：", &choice)) {
+            return;
+        }
+
+        switch (choice) {
+            case 1:
+                ui_salary_add();
+                break;
+            case 2:
+                ui_salary_show();
+                break;
+            case 0:
+                return;
+            default:
+                printf("没有这个菜单编号，请重新输入。\n");
+                break;
+        }
+    }
+}
 int ui_run(void)
 {
     int choice;
@@ -224,7 +344,7 @@ int ui_run(void)
                 ui_employee_menu();
                 break;
             case 3:
-                printf("【工资管理】功能将在后续实现。\n");
+                ui_salary_menu();
                 break;
             case 4:
                 printf("【查询与统计】功能将在后续实现。\n");

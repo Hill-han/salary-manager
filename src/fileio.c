@@ -1,13 +1,18 @@
 #include "fileio.h"
 #include "department.h"
 #include "employee.h"
+#include "salary.h"
 #include "util.h"
 
+#include <errno.h>
+#include <float.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define DEPT_FILE      "data/departments.txt"
 #define EMP_FILE       "data/employees.txt"
+#define SALARY_FILE    "data/salaries.txt"
 #define FILE_LINE_LEN  1024
 
 /* 把一行按 | 分成最多 maxFields 个字段，返回字段数；失败返回 -1 */
@@ -253,7 +258,149 @@ static int save_employees(void)
     return RES_OK;
 }
 
-/* 加载全部数据；当前加载部门和职工 */
+/* 解析一个非负金额字段 */
+static int parse_amount(const char *s, double *out)
+{
+    char *end;
+    double x;
+
+    errno = 0;
+    x = strtod(s, &end);
+    if (end == s || *end != '\0' || errno == ERANGE) {
+        return 0;
+    }
+    if (!(x >= 0.0 && x <= DBL_MAX)) {
+        return 0;
+    }
+
+    *out = x;
+    return 1;
+}
+
+/* 读取工资文件；文件不存在时创建空文件 */
+static int load_salaries(int *loaded, int *skipped)
+{
+    FILE *fp;
+    char line[FILE_LINE_LEN];
+    char *fields[10];
+    SalaryRecord s;
+    int count;
+    int i;
+    int ch;
+
+    *loaded = 0;
+    *skipped = 0;
+    salary_clear();
+
+    fp = fopen(SALARY_FILE, "r");
+    if (fp == NULL) {
+        fp = fopen(SALARY_FILE, "w");
+        if (fp == NULL) {
+            return RES_FILE_ERROR;
+        }
+        fclose(fp);
+        return RES_OK;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(fp)) {
+            while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
+                ;
+            }
+            (*skipped)++;
+            continue;
+        }
+
+        util_trim(line);
+        if (line[0] == '\0') {
+            continue;
+        }
+
+        count = split_fields(line, fields, 10);
+        if (count != 10) {
+            (*skipped)++;
+            continue;
+        }
+
+        for (i = 0; i < 10; i++) {
+            util_trim(fields[i]);
+        }
+
+        if (fields[0][0] == '\0' ||
+            fields[1][0] == '\0' ||
+            strlen(fields[0]) >= sizeof(s.recordId) ||
+            strlen(fields[1]) >= sizeof(s.empId) ||
+            strlen(fields[9]) >= sizeof(s.issueDate)) {
+            (*skipped)++;
+            continue;
+        }
+
+        memset(&s, 0, sizeof(s));
+        strcpy(s.recordId, fields[0]);
+        strcpy(s.empId, fields[1]);
+
+        if (!parse_amount(fields[2], &s.basePay) ||
+            !parse_amount(fields[3], &s.dutyPay) ||
+            !parse_amount(fields[4], &s.allowance) ||
+            !parse_amount(fields[5], &s.medicalInsurance) ||
+            !parse_amount(fields[6], &s.bonus) ||
+            !parse_amount(fields[7], &s.housingFund) ||
+            !parse_amount(fields[8], &s.otherDeduction)) {
+            (*skipped)++;
+            continue;
+        }
+
+        strcpy(s.issueDate, fields[9]);
+
+        if (salary_add(&s) == RES_OK) {
+            (*loaded)++;
+        } else {
+            (*skipped)++;
+        }
+    }
+
+    fclose(fp);
+    return RES_OK;
+}
+
+/* 保存工资文件 */
+static int save_salaries(void)
+{
+    FILE *fp;
+    SalaryRecord s;
+    int i;
+    int n;
+
+    fp = fopen(SALARY_FILE, "w");
+    if (fp == NULL) {
+        return RES_FILE_ERROR;
+    }
+
+    n = salary_count();
+    for (i = 0; i < n; i++) {
+        if (salary_get(i, &s) != RES_OK) {
+            fclose(fp);
+            return RES_FILE_ERROR;
+        }
+
+        if (fprintf(fp, "%s|%s|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%.2f|%s\n",
+                    s.recordId, s.empId,
+                    s.basePay, s.dutyPay, s.allowance,
+                    s.medicalInsurance, s.bonus, s.housingFund,
+                    s.otherDeduction, s.issueDate) < 0) {
+            fclose(fp);
+            return RES_FILE_ERROR;
+        }
+    }
+
+    if (fclose(fp) != 0) {
+        return RES_FILE_ERROR;
+    }
+
+    return RES_OK;
+}
+
+/* 加载全部数据：部门、职工、工资 */
 int file_load_all(LoadReport *report)
 {
     int loaded;
@@ -277,14 +424,23 @@ int file_load_all(LoadReport *report)
     report->empLoaded = loaded;
     report->empSkipped = skipped;
 
+    if (load_salaries(&loaded, &skipped) != RES_OK) {
+        return RES_FILE_ERROR;
+    }
+    report->salaryLoaded = loaded;
+    report->salarySkipped = skipped;
+
     return RES_OK;
 }
 
-/* 保存全部数据；当前保存部门和职工 */
+/* 保存全部数据：部门、职工、工资 */
 int file_save_all(void)
 {
     if (save_departments() != RES_OK) {
         return RES_FILE_ERROR;
     }
-    return save_employees();
+    if (save_employees() != RES_OK) {
+        return RES_FILE_ERROR;
+    }
+    return save_salaries();
 }
