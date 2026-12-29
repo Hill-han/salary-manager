@@ -1,11 +1,13 @@
 #include "fileio.h"
 #include "department.h"
+#include "employee.h"
 #include "util.h"
 
 #include <stdio.h>
 #include <string.h>
 
 #define DEPT_FILE      "data/departments.txt"
+#define EMP_FILE       "data/employees.txt"
 #define FILE_LINE_LEN  1024
 
 /* 把一行按 | 分成最多 maxFields 个字段，返回字段数；失败返回 -1 */
@@ -56,7 +58,6 @@ static int load_departments(int *loaded, int *skipped)
     }
 
     while (fgets(line, sizeof(line), fp) != NULL) {
-        /* 一行太长时丢弃剩余部分，计为一条跳过记录 */
         if (strchr(line, '\n') == NULL && !feof(fp)) {
             while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
                 ;
@@ -139,7 +140,120 @@ static int save_departments(void)
     return RES_OK;
 }
 
-/* 加载全部数据；当前只加载部门 */
+/* 读取职工文件；文件不存在时创建空文件 */
+static int load_employees(int *loaded, int *skipped)
+{
+    FILE *fp;
+    char line[FILE_LINE_LEN];
+    char *fields[6];
+    Employee e;
+    int count;
+    int i;
+    int ch;
+
+    *loaded = 0;
+    *skipped = 0;
+    emp_clear();
+
+    fp = fopen(EMP_FILE, "r");
+    if (fp == NULL) {
+        fp = fopen(EMP_FILE, "w");
+        if (fp == NULL) {
+            return RES_FILE_ERROR;
+        }
+        fclose(fp);
+        return RES_OK;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(fp)) {
+            while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
+                ;
+            }
+            (*skipped)++;
+            continue;
+        }
+
+        util_trim(line);
+        if (line[0] == '\0') {
+            continue;
+        }
+
+        count = split_fields(line, fields, 6);
+        if (count != 6) {
+            (*skipped)++;
+            continue;
+        }
+
+        for (i = 0; i < 6; i++) {
+            util_trim(fields[i]);
+        }
+
+        if (strlen(fields[0]) >= sizeof(e.empId) ||
+            strlen(fields[1]) >= sizeof(e.idCard) ||
+            strlen(fields[2]) >= sizeof(e.name) ||
+            strlen(fields[3]) >= sizeof(e.address) ||
+            strlen(fields[4]) >= sizeof(e.phone) ||
+            strlen(fields[5]) >= sizeof(e.deptName)) {
+            (*skipped)++;
+            continue;
+        }
+
+        memset(&e, 0, sizeof(e));
+        strcpy(e.empId, fields[0]);
+        strcpy(e.idCard, fields[1]);
+        strcpy(e.name, fields[2]);
+        strcpy(e.address, fields[3]);
+        strcpy(e.phone, fields[4]);
+        strcpy(e.deptName, fields[5]);
+
+        if (emp_add(&e) == RES_OK) {
+            (*loaded)++;
+        } else {
+            (*skipped)++;
+        }
+    }
+
+    fclose(fp);
+    return RES_OK;
+}
+
+/* 保存职工文件 */
+static int save_employees(void)
+{
+    FILE *fp;
+    Employee e;
+    int i;
+    int n;
+
+    fp = fopen(EMP_FILE, "w");
+    if (fp == NULL) {
+        return RES_FILE_ERROR;
+    }
+
+    n = emp_count();
+    for (i = 0; i < n; i++) {
+        if (emp_get(i, &e) != RES_OK) {
+            fclose(fp);
+            return RES_FILE_ERROR;
+        }
+
+        if (fprintf(fp, "%s|%s|%s|%s|%s|%s\n",
+                    e.empId, e.idCard, e.name, e.address,
+                    e.phone, e.deptName) < 0) {
+            fclose(fp);
+            return RES_FILE_ERROR;
+        }
+    }
+
+    if (fclose(fp) != 0) {
+        return RES_FILE_ERROR;
+    }
+
+    return RES_OK;
+}
+
+/* 加载全部数据；当前加载部门和职工 */
 int file_load_all(LoadReport *report)
 {
     int loaded;
@@ -154,14 +268,23 @@ int file_load_all(LoadReport *report)
     if (load_departments(&loaded, &skipped) != RES_OK) {
         return RES_FILE_ERROR;
     }
-
     report->deptLoaded = loaded;
     report->deptSkipped = skipped;
+
+    if (load_employees(&loaded, &skipped) != RES_OK) {
+        return RES_FILE_ERROR;
+    }
+    report->empLoaded = loaded;
+    report->empSkipped = skipped;
+
     return RES_OK;
 }
 
-/* 保存全部数据；当前只保存部门 */
+/* 保存全部数据；当前保存部门和职工 */
 int file_save_all(void)
 {
-    return save_departments();
+    if (save_departments() != RES_OK) {
+        return RES_FILE_ERROR;
+    }
+    return save_employees();
 }

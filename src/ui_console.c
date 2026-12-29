@@ -2,6 +2,7 @@
 #include "ui_console.h"
 #include "util.h"
 #include "department.h"
+#include "employee.h"
 #include "fileio.h"
 
 static void print_main_menu(void)
@@ -105,6 +106,105 @@ static void ui_department_menu(void)
     }
 }
 
+/* 新增职工 */
+static void ui_employee_add(void)
+{
+    Employee e;
+    int ret;
+
+    if (!util_read_str("请输入职工编号：", e.empId, sizeof(e.empId))) {
+        return;
+    }
+    if (!util_read_str("请输入身份证号：", e.idCard, sizeof(e.idCard))) {
+        return;
+    }
+    if (!util_read_str("请输入姓名：", e.name, sizeof(e.name))) {
+        return;
+    }
+    if (!util_read_str("请输入住址：", e.address, sizeof(e.address))) {
+        return;
+    }
+    if (!util_read_str("请输入联系电话：", e.phone, sizeof(e.phone))) {
+        return;
+    }
+    if (!util_read_str("请输入所属部门名称：", e.deptName, sizeof(e.deptName))) {
+        return;
+    }
+
+    ret = emp_add(&e);
+    if (ret == RES_OK) {
+        if (file_save_all() == RES_OK) {
+            printf("职工新增成功，已保存到文件。\n");
+        } else {
+            printf("职工新增成功，但保存文件失败。\n");
+        }
+    } else if (ret == RES_DUPLICATE) {
+        printf("新增失败：职工编号或身份证号已存在。\n");
+    } else if (ret == RES_NOT_FOUND) {
+        printf("新增失败：所属部门名称不存在。\n");
+    } else if (ret == RES_INVALID) {
+        printf("新增失败：输入不合法（不能为空、不能超长、不能含 |）。\n");
+    } else if (ret == RES_NO_MEMORY) {
+        printf("新增失败：内存不足，无法扩容。\n");
+    } else {
+        printf("新增失败，错误码：%d。\n", ret);
+    }
+}
+
+/* 显示所有职工 */
+static void ui_employee_show(void)
+{
+    int i;
+    int n;
+    Employee e;
+
+    n = emp_count();
+    if (n == 0) {
+        printf("暂无职工记录。\n");
+        return;
+    }
+
+    printf("\n职工列表：\n");
+    for (i = 0; i < n; i++) {
+        if (emp_get(i, &e) == RES_OK) {
+            printf("%d. 编号：%s  身份证号：%s  姓名：%s  住址：%s  电话：%s  部门：%s\n",
+                   i + 1, e.empId, e.idCard, e.name,
+                   e.address, e.phone, e.deptName);
+        }
+    }
+}
+
+/* 职工管理子菜单 */
+static void ui_employee_menu(void)
+{
+    int choice;
+
+    for (;;) {
+        printf("\n--- 职工管理 ---\n");
+        printf("1. 新增职工\n");
+        printf("2. 显示全部职工\n");
+        printf("0. 返回上一级\n");
+
+        if (!util_read_int("请选择：", &choice)) {
+            return;
+        }
+
+        switch (choice) {
+            case 1:
+                ui_employee_add();
+                break;
+            case 2:
+                ui_employee_show();
+                break;
+            case 0:
+                return;
+            default:
+                printf("没有这个菜单编号，请重新输入。\n");
+                break;
+        }
+    }
+}
+
 int ui_run(void)
 {
     int choice;
@@ -121,7 +221,7 @@ int ui_run(void)
                 ui_department_menu();
                 break;
             case 2:
-                printf("【职工管理】功能将在后续实现。\n");
+                ui_employee_menu();
                 break;
             case 3:
                 printf("【工资管理】功能将在后续实现。\n");

@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include "employee.h"
 #include "fileio.h"
 #include "ui_console.h"
 
@@ -9,8 +10,10 @@ int main(void)
     if (file_load_all(&report) == RES_OK) {
         printf("部门数据加载完成：成功 %d 条，跳过 %d 条。\n",
                report.deptLoaded, report.deptSkipped);
+        printf("职工数据加载完成：成功 %d 条，跳过 %d 条。\n",
+               report.empLoaded, report.empSkipped);
     } else {
-        printf("部门数据文件加载失败，程序将使用空数据运行。\n");
+        printf("数据文件加载失败，程序将使用空数据运行。\n");
     }
 
     ui_run();
@@ -19,5 +22,6 @@ int main(void)
         printf("保存数据文件失败。\n");
     }
 
+    emp_clear();
     return 0;
 }

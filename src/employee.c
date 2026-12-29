@@ -1,0 +1,162 @@
+#include "employee.h"
+#include "department.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+/* 职工数据：动态数组，初始容量 8，满了之后容量翻倍 */
+static Employee *g_emps = NULL;
+static int g_empCount = 0;
+static int g_empCapacity = 0;
+
+/* 检查字符串中是否包含竖线 */
+static int employee_has_pipe(const char *s)
+{
+    return strchr(s, '|') != NULL;
+}
+
+/* 校验职工字段；合法返回 1 */
+static int employee_validate(const Employee *e)
+{
+    if (e == NULL) {
+        return 0;
+    }
+
+    if (e->empId[0] == '\0' ||
+        e->idCard[0] == '\0' ||
+        e->name[0] == '\0' ||
+        e->address[0] == '\0' ||
+        e->phone[0] == '\0' ||
+        e->deptName[0] == '\0') {
+        return 0;
+    }
+
+    if (strlen(e->empId) >= ID_LEN ||
+        strlen(e->idCard) >= IDCARD_LEN ||
+        strlen(e->name) >= NAME_LEN ||
+        strlen(e->address) >= ADDRESS_LEN ||
+        strlen(e->phone) >= PHONE_LEN ||
+        strlen(e->deptName) >= NAME_LEN) {
+        return 0;
+    }
+
+    if (employee_has_pipe(e->empId) ||
+        employee_has_pipe(e->idCard) ||
+        employee_has_pipe(e->name) ||
+        employee_has_pipe(e->address) ||
+        employee_has_pipe(e->phone) ||
+        employee_has_pipe(e->deptName)) {
+        return 0;
+    }
+
+    return 1;
+}
+
+/* 清空职工数据并释放内存 */
+void emp_clear(void)
+{
+    free(g_emps);
+    g_emps = NULL;
+    g_empCount = 0;
+    g_empCapacity = 0;
+}
+
+/* 返回当前职工数量 */
+int emp_count(void)
+{
+    return g_empCount;
+}
+
+/* 按下标取职工 */
+int emp_get(int index, Employee *out)
+{
+    if (out == NULL || index < 0 || index >= g_empCount) {
+        return RES_NOT_FOUND;
+    }
+
+    *out = g_emps[index];
+    return RES_OK;
+}
+
+/* 按职工编号查找 */
+int emp_find(const char *empId, Employee *out)
+{
+    int i;
+
+    if (empId == NULL || out == NULL) {
+        return RES_INVALID;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].empId, empId) == 0) {
+            *out = g_emps[i];
+            return RES_OK;
+        }
+    }
+
+    return RES_NOT_FOUND;
+}
+
+/* 判断职工编号是否存在 */
+int emp_exists(const char *empId)
+{
+    Employee tmp;
+    return emp_find(empId, &tmp) == RES_OK ? 1 : 0;
+}
+
+/* 统计某个部门名称下的职工人数 */
+int emp_count_by_dept_name(const char *deptName)
+{
+    int i;
+    int count = 0;
+
+    if (deptName == NULL) {
+        return 0;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].deptName, deptName) == 0) {
+            count++;
+        }
+    }
+
+    return count;
+}
+
+/* 新增职工，必要时扩容 */
+int emp_add(const Employee *e)
+{
+    int i;
+    int newCapacity;
+    Employee *newArray;
+
+    if (!employee_validate(e)) {
+        return RES_INVALID;
+    }
+
+    if (!dept_exists_by_name(e->deptName)) {
+        return RES_NOT_FOUND;
+    }
+
+    for (i = 0; i < g_empCount; i++) {
+        if (strcmp(g_emps[i].empId, e->empId) == 0 ||
+            strcmp(g_emps[i].idCard, e->idCard) == 0) {
+            return RES_DUPLICATE;
+        }
+    }
+
+    if (g_empCount >= g_empCapacity) {
+        newCapacity = (g_empCapacity == 0 ? 8 : g_empCapacity * 2);
+        newArray = (Employee *)realloc(g_emps,
+                                       (size_t)newCapacity * sizeof(Employee));
+        if (newArray == NULL) {
+            return RES_NO_MEMORY;
+        }
+        g_emps = newArray;
+        g_empCapacity = newCapacity;
+    }
+
+    g_emps[g_empCount] = *e;
+    g_empCount++;
+    return RES_OK;
+}
