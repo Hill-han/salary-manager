@@ -14,6 +14,7 @@ static void ui_employee_query_name(void);
 static void ui_salary_query_id(void);
 static void ui_salary_by_emp(void);
 static void ui_stats_menu(void);
+static void ui_employee_import(void);
 static void print_main_menu(void)
 {
     printf("\n===== 职工工资管理系统 =====\n");
@@ -460,7 +461,7 @@ static void ui_employee_menu(void)
                 ui_employee_show();
                 break;
             case 7:
-                printf("【批量导入职工】功能将在后续实现。\n");
+                ui_employee_import();
                 break;
             case 0:
                 return;
@@ -1050,6 +1051,120 @@ static void ui_stats_menu(void)
         }
     }
 }
+/* 批量导入职工 */
+static void ui_employee_import(void)
+{
+    char path[260];
+    ImportReport report;
+    int ret;
+
+    if (!util_read_str("请输入职工导入文件路径：", path, sizeof(path))) {
+        return;
+    }
+
+    ret = file_import_employees(path, &report);
+    if (ret != RES_OK) {
+        printf("导入失败：无法读取导入文件。\n");
+        return;
+    }
+
+    printf("导入完成：成功 %d 条，重复 %d 条，非法 %d 条，部门不存在 %d 条。\n",
+           report.success, report.duplicate,
+           report.invalid, report.missingDept);
+
+    if (file_save_all() == RES_OK) {
+        printf("导入结果已保存。\n");
+    } else {
+        printf("导入结果保存失败。\n");
+    }
+}
+
+/* 手动保存 */
+static void ui_file_save(void)
+{
+    if (file_save_all() == RES_OK) {
+        printf("保存成功。\n");
+    } else {
+        printf("保存失败。\n");
+    }
+}
+
+/* 从文件重新载入 */
+static void ui_file_reload(void)
+{
+    LoadReport report;
+    int ret;
+
+    if (!ui_confirm("重新载入会覆盖内存中当前数据，确定继续吗？(y/n)：")) {
+        printf("已取消重新载入。\n");
+        return;
+    }
+
+    ret = file_load_all(&report);
+    if (ret != RES_OK) {
+        printf("重新载入失败：数据文件读取失败。\n");
+        return;
+    }
+
+    printf("重新载入完成：部门 成功 %d/跳过 %d，职工 成功 %d/跳过 %d，工资 成功 %d/跳过 %d。\n",
+           report.deptLoaded, report.deptSkipped,
+           report.empLoaded, report.empSkipped,
+           report.salaryLoaded, report.salarySkipped);
+}
+
+/* 新建数据集 */
+static void ui_file_new_dataset(void)
+{
+    if (!ui_confirm("将清空当前全部部门、职工、工资记录，且无法恢复。继续吗？(y/n)：")) {
+        printf("已取消新建数据集。\n");
+        return;
+    }
+    if (!ui_confirm("再次确认：确定清空并新建空数据集吗？(y/n)：")) {
+        printf("已取消新建数据集。\n");
+        return;
+    }
+
+    if (file_new_dataset() == RES_OK) {
+        printf("已新建空数据集，三个数据文件已清空。\n");
+    } else {
+        printf("新建数据集失败。\n");
+    }
+}
+
+/* 文件管理子菜单 */
+static void ui_file_menu(void)
+{
+    int choice;
+
+    for (;;) {
+        printf("\n--- 文件管理 ---\n");
+        printf("1. 保存\n");
+        printf("2. 重新载入\n");
+        printf("3. 新建数据集\n");
+        printf("0. 返回上一级\n");
+
+        if (!util_read_int("请选择：", &choice)) {
+            return;
+        }
+
+        switch (choice) {
+            case 1:
+                ui_file_save();
+                break;
+            case 2:
+                ui_file_reload();
+                break;
+            case 3:
+                ui_file_new_dataset();
+                break;
+            case 0:
+                return;
+            default:
+                printf("没有这个菜单编号，请重新输入。\n");
+                break;
+        }
+    }
+}
 int ui_run(void)
 {
     int choice;
@@ -1075,7 +1190,7 @@ int ui_run(void)
                 ui_stats_menu();
                 break;
             case 5:
-                printf("【文件管理】功能将在后续实现。\n");
+                ui_file_menu();
                 break;
             case 0:
                 printf("已退出系统。\n");

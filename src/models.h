@@ -60,4 +60,12 @@ typedef struct
     int salarySkipped;
 } LoadReport;
 
+typedef struct
+{
+    int success;
+    int duplicate;
+    int invalid;
+    int missingDept;
+} ImportReport;
+
 #endif

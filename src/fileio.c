@@ -444,3 +444,98 @@ int file_save_all(void)
     }
     return save_salaries();
 }
+
+/* 清空内存并重建三个空数据文件 */
+int file_new_dataset(void)
+{
+    dept_clear();
+    emp_clear();
+    salary_clear();
+    return file_save_all();
+}
+
+/* 批量导入职工；文件格式与职工数据文件相同 */
+int file_import_employees(const char *path, ImportReport *report)
+{
+    FILE *fp;
+    char line[FILE_LINE_LEN];
+    char *fields[6];
+    Employee e;
+    int count;
+    int i;
+    int ch;
+    int ret;
+
+    if (path == NULL || report == NULL) {
+        return RES_INVALID;
+    }
+
+    memset(report, 0, sizeof(*report));
+
+    fp = fopen(path, "r");
+    if (fp == NULL) {
+        return RES_FILE_ERROR;
+    }
+
+    while (fgets(line, sizeof(line), fp) != NULL) {
+        if (strchr(line, '\n') == NULL && !feof(fp)) {
+            while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
+                ;
+            }
+            report->invalid++;
+            continue;
+        }
+
+        util_trim(line);
+        if (line[0] == '\0') {
+            continue;
+        }
+
+        count = split_fields(line, fields, 6);
+        if (count != 6) {
+            report->invalid++;
+            continue;
+        }
+
+        for (i = 0; i < 6; i++) {
+            util_trim(fields[i]);
+        }
+
+        if (strlen(fields[0]) >= sizeof(e.empId) ||
+            strlen(fields[1]) >= sizeof(e.idCard) ||
+            strlen(fields[2]) >= sizeof(e.name) ||
+            strlen(fields[3]) >= sizeof(e.address) ||
+            strlen(fields[4]) >= sizeof(e.phone) ||
+            strlen(fields[5]) >= sizeof(e.deptName)) {
+            report->invalid++;
+            continue;
+        }
+
+        memset(&e, 0, sizeof(e));
+        strcpy(e.empId, fields[0]);
+        strcpy(e.idCard, fields[1]);
+        strcpy(e.name, fields[2]);
+        strcpy(e.address, fields[3]);
+        strcpy(e.phone, fields[4]);
+        strcpy(e.deptName, fields[5]);
+
+        ret = emp_add(&e);
+        if (ret == RES_OK) {
+            report->success++;
+        } else if (ret == RES_DUPLICATE) {
+            report->duplicate++;
+        } else if (ret == RES_NOT_FOUND) {
+            report->missingDept++;
+        } else if (ret == RES_INVALID) {
+            report->invalid++;
+        } else {
+            fclose(fp);
+            return RES_FILE_ERROR;
+        }
+    }
+
+    if (fclose(fp) != 0) {
+        return RES_FILE_ERROR;
+    }
+    return RES_OK;
+}
