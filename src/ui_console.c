@@ -2,6 +2,7 @@
 #include "ui_console.h"
 #include "util.h"
 #include "department.h"
+#include "fileio.h"
 
 static void print_main_menu(void)
 {
@@ -35,7 +36,11 @@ static void ui_department_add(void)
 
     ret = dept_add(&d);
     if (ret == RES_OK) {
-        printf("部门新增成功。\n");
+        if (file_save_all() == RES_OK) {
+            printf("部门新增成功，已保存到文件。\n");
+        } else {
+            printf("部门新增成功，但保存文件失败。\n");
+        }
     } else if (ret == RES_DUPLICATE) {
         printf("新增失败：部门编号或名称已存在。\n");
     } else if (ret == RES_NO_MEMORY) {

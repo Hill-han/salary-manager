@@ -50,4 +50,14 @@ typedef struct
     char issueDate[DATE_LEN];
 } SalaryRecord;
 
+typedef struct
+{
+    int deptLoaded;
+    int deptSkipped;
+    int empLoaded;
+    int empSkipped;
+    int salaryLoaded;
+    int salarySkipped;
+} LoadReport;
+
 #endif
