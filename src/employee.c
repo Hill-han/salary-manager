@@ -13,7 +13,10 @@ static int g_empCapacity = 0;
 /* 检查字符串中是否包含竖线 */
 static int employee_has_pipe(const char *s)
 {
-    return strchr(s, '|') != NULL;
+    if (strchr(s, '|') != NULL) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 校验职工字段；合法返回 1 */
@@ -23,30 +26,18 @@ static int employee_validate(const Employee *e)
         return 0;
     }
 
-    if (e->empId[0] == '\0' ||
-        e->idCard[0] == '\0' ||
-        e->name[0] == '\0' ||
-        e->address[0] == '\0' ||
-        e->phone[0] == '\0' ||
-        e->deptName[0] == '\0') {
+    if (e->empId[0] == '\0' || e->idCard[0] == '\0' || e->name[0] == '\0' || e->address[0] == '\0' || e->phone[0] == '\0' || e->deptName[0] == '\0') 
+	{
         return 0;
     }
 
-    if (strlen(e->empId) >= ID_LEN ||
-        strlen(e->idCard) >= IDCARD_LEN ||
-        strlen(e->name) >= NAME_LEN ||
-        strlen(e->address) >= ADDRESS_LEN ||
-        strlen(e->phone) >= PHONE_LEN ||
-        strlen(e->deptName) >= NAME_LEN) {
+    if (strlen(e->empId) >= ID_LEN || strlen(e->idCard) >= IDCARD_LEN || strlen(e->name) >= NAME_LEN || strlen(e->address) >= ADDRESS_LEN || strlen(e->phone) >= PHONE_LEN || strlen(e->deptName) >= NAME_LEN) 
+	{
         return 0;
     }
 
-    if (employee_has_pipe(e->empId) ||
-        employee_has_pipe(e->idCard) ||
-        employee_has_pipe(e->name) ||
-        employee_has_pipe(e->address) ||
-        employee_has_pipe(e->phone) ||
-        employee_has_pipe(e->deptName)) {
+    if (employee_has_pipe(e->empId) || employee_has_pipe(e->idCard) || employee_has_pipe(e->name) || employee_has_pipe(e->address) || employee_has_pipe(e->phone) || employee_has_pipe(e->deptName)) 
+	{
         return 0;
     }
 
@@ -102,7 +93,10 @@ int emp_find(const char *empId, Employee *out)
 int emp_exists(const char *empId)
 {
     Employee tmp;
-    return emp_find(empId, &tmp) == RES_OK ? 1 : 0;
+    if (emp_find(empId, &tmp) == RES_OK) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 统计某个部门名称下的职工人数 */
@@ -131,11 +125,11 @@ int emp_add(const Employee *e)
     int newCapacity;
     Employee *newArray;
 
-    if (!employee_validate(e)) {
+    if (employee_validate(e) == 0) {
         return RES_INVALID;
     }
 
-    if (!dept_exists_by_name(e->deptName)) {
+    if (dept_exists_by_name(e->deptName) == 0) {
         return RES_NOT_FOUND;
     }
 
@@ -147,7 +141,11 @@ int emp_add(const Employee *e)
     }
 
     if (g_empCount >= g_empCapacity) {
-        newCapacity = (g_empCapacity == 0 ? 8 : g_empCapacity * 2);
+        if (g_empCapacity == 0) {
+            newCapacity = 8;
+        } else {
+            newCapacity = g_empCapacity * 2;
+        }
         newArray = (Employee *)realloc(g_emps,
                                        (size_t)newCapacity * sizeof(Employee));
         if (newArray == NULL) {
@@ -198,10 +196,10 @@ int emp_update(const char *empId, const Employee *newData)
     strcpy(candidate.phone, newData->phone);
     strcpy(candidate.deptName, newData->deptName);
 
-    if (!employee_validate(&candidate)) {
+    if (employee_validate(&candidate) == 0) {
         return RES_INVALID;
     }
-    if (!dept_exists_by_name(candidate.deptName)) {
+    if (dept_exists_by_name(candidate.deptName) == 0) {
         return RES_NOT_FOUND;
     }
 

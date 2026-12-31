@@ -209,7 +209,7 @@ int util_date_valid(const char *s)
         if (i == 4 || i == 7) {
             continue;
         }
-        if (!isdigit((unsigned char)s[i])) {
+        if (isdigit((unsigned char)s[i]) == 0) {
             return 0;
         }
     }
@@ -258,7 +258,7 @@ int util_read_date(const char *prompt, char *buf, int size)
         }
 
         len = (int)strlen(tmp);
-        if (len != 10 || !util_date_valid(tmp)) {
+        if (len != 10 || util_date_valid(tmp) == 0) {
             printf("[ 错误 ] 日期不合法，请按 YYYY-MM-DD 格式输入，例如 2026-12-01。\n");
             continue;
         }

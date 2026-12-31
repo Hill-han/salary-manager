@@ -9,7 +9,10 @@ static int g_deptCount = 0;
 /* 检查字符串中是否包含竖线；文件格式用 | 分隔 */
 static int dept_has_pipe(const char *s)
 {
-    return strchr(s, '|') != NULL;
+    if (strchr(s, '|') != NULL) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 校验一个部门结构体的字段是否合法；合法返回 1 */
@@ -19,24 +22,18 @@ static int dept_validate(const Department *d)
         return 0;
     }
 
-    if (d->deptId[0] == '\0' ||
-        d->name[0] == '\0' ||
-        d->location[0] == '\0' ||
-        d->phone[0] == '\0') {
+    if (d->deptId[0] == '\0' || d->name[0] == '\0' || d->location[0] == '\0' || d->phone[0] == '\0') 
+	{
         return 0;
     }
 
-    if (strlen(d->deptId) >= ID_LEN ||
-        strlen(d->name) >= NAME_LEN ||
-        strlen(d->location) >= LOCATION_LEN ||
-        strlen(d->phone) >= PHONE_LEN) {
+    if (strlen(d->deptId) >= ID_LEN || strlen(d->name) >= NAME_LEN || strlen(d->location) >= LOCATION_LEN || strlen(d->phone) >= PHONE_LEN) 
+	{
         return 0;
     }
 
-    if (dept_has_pipe(d->deptId) ||
-        dept_has_pipe(d->name) ||
-        dept_has_pipe(d->location) ||
-        dept_has_pipe(d->phone)) {
+    if (dept_has_pipe(d->deptId) || dept_has_pipe(d->name) || dept_has_pipe(d->location) || dept_has_pipe(d->phone)) 
+	{
         return 0;
     }
 
@@ -108,14 +105,20 @@ int dept_find_by_name(const char *name, Department *out)
 int dept_exists(const char *deptId)
 {
     Department tmp;
-    return dept_find(deptId, &tmp) == RES_OK ? 1 : 0;
+    if (dept_find(deptId, &tmp) == RES_OK) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 判断部门名称是否存在 */
 int dept_exists_by_name(const char *name)
 {
     Department tmp;
-    return dept_find_by_name(name, &tmp) == RES_OK ? 1 : 0;
+    if (dept_find_by_name(name, &tmp) == RES_OK) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 新增部门 */
@@ -123,7 +126,7 @@ int dept_add(const Department *d)
 {
     int i;
 
-    if (!dept_validate(d)) {
+    if (dept_validate(d) == 0) {
         return RES_INVALID;
     }
 
@@ -133,8 +136,7 @@ int dept_add(const Department *d)
 
     /* 部门编号和部门名称都不能重复 */
     for (i = 0; i < g_deptCount; i++) {
-        if (strcmp(g_depts[i].deptId, d->deptId) == 0 ||
-            strcmp(g_depts[i].name, d->name) == 0) {
+        if (strcmp(g_depts[i].deptId, d->deptId) == 0 || strcmp(g_depts[i].name, d->name) == 0) {
             return RES_DUPLICATE;
         }
     }
@@ -165,9 +167,7 @@ int dept_update(const char *deptId, const Department *newData)
         return RES_NOT_FOUND;
     }
 
-    if (strlen(newData->name) >= sizeof(candidate.name) ||
-        strlen(newData->location) >= sizeof(candidate.location) ||
-        strlen(newData->phone) >= sizeof(candidate.phone)) {
+    if (strlen(newData->name) >= sizeof(candidate.name) || strlen(newData->location) >= sizeof(candidate.location) || strlen(newData->phone) >= sizeof(candidate.phone)) {
         return RES_INVALID;
     }
 
@@ -176,7 +176,7 @@ int dept_update(const char *deptId, const Department *newData)
     strcpy(candidate.location, newData->location);
     strcpy(candidate.phone, newData->phone);
 
-    if (!dept_validate(&candidate)) {
+    if (dept_validate(&candidate) == 0) {
         return RES_INVALID;
     }
 

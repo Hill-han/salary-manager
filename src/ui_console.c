@@ -34,10 +34,13 @@ static int ui_confirm(const char *prompt)
 {
     char answer[8];
 
-    if (!util_read_str(prompt, answer, sizeof(answer))) {
+    if (util_read_str(prompt, answer, sizeof(answer)) == 0) {
         return 0;
     }
-    return answer[0] == 'y' || answer[0] == 'Y';
+    if (answer[0] == 'y' || answer[0] == 'Y') {
+        return 1;
+    }
+    return 0;
 }
 
 static void ui_print_department(const Department *d)
@@ -75,16 +78,16 @@ static void ui_department_add(void)
     Department d;
     int ret;
 
-    if (!util_read_str("请输入部门编号：", d.deptId, sizeof(d.deptId))) {
+    if (util_read_str("请输入部门编号：", d.deptId, sizeof(d.deptId)) == 0) {
         return;
     }
-    if (!util_read_str("请输入部门名称：", d.name, sizeof(d.name))) {
+    if (util_read_str("请输入部门名称：", d.name, sizeof(d.name)) == 0) {
         return;
     }
-    if (!util_read_str("请输入部门地点：", d.location, sizeof(d.location))) {
+    if (util_read_str("请输入部门地点：", d.location, sizeof(d.location)) == 0) {
         return;
     }
-    if (!util_read_str("请输入联系电话：", d.phone, sizeof(d.phone))) {
+    if (util_read_str("请输入联系电话：", d.phone, sizeof(d.phone)) == 0) {
         return;
     }
 
@@ -114,7 +117,7 @@ static void ui_department_modify(void)
     Department updated;
     int ret;
 
-    if (!util_read_str("请输入要修改的部门编号：", deptId, sizeof(deptId))) {
+    if (util_read_str("请输入要修改的部门编号：", deptId, sizeof(deptId)) == 0) {
         return;
     }
     if (dept_find(deptId, &oldDept) != RES_OK) {
@@ -126,13 +129,13 @@ static void ui_department_modify(void)
     ui_print_department(&oldDept);
 
     strcpy(updated.deptId, oldDept.deptId);
-    if (!util_read_str("请输入新的部门名称：", updated.name, sizeof(updated.name))) {
+    if (util_read_str("请输入新的部门名称：", updated.name, sizeof(updated.name)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的部门地点：", updated.location, sizeof(updated.location))) {
+    if (util_read_str("请输入新的部门地点：", updated.location, sizeof(updated.location)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的联系电话：", updated.phone, sizeof(updated.phone))) {
+    if (util_read_str("请输入新的联系电话：", updated.phone, sizeof(updated.phone)) == 0) {
         return;
     }
 
@@ -165,7 +168,7 @@ static void ui_department_delete(void)
     Department d;
     int ret;
 
-    if (!util_read_str("请输入要删除的部门编号：", deptId, sizeof(deptId))) {
+    if (util_read_str("请输入要删除的部门编号：", deptId, sizeof(deptId)) == 0) {
         return;
     }
     if (dept_find(deptId, &d) != RES_OK) {
@@ -175,7 +178,7 @@ static void ui_department_delete(void)
 
     printf("待删除的部门：\n");
     ui_print_department(&d);
-    if (!ui_confirm("确定删除吗？(y/n)：")) {
+    if (ui_confirm("确定删除吗？(y/n)：") == 0) {
         printf("已取消删除。\n");
         return;
     }
@@ -233,7 +236,7 @@ static void ui_department_menu(void)
         printf("6. 排序\n");
         printf("0. 返回上一级\n");
 
-        if (!util_read_int("请选择：", &choice)) {
+        if (util_read_int("请选择：", &choice) == 0) {
             return;
         }
 
@@ -271,22 +274,22 @@ static void ui_employee_add(void)
     Employee e;
     int ret;
 
-    if (!util_read_str("请输入职工编号：", e.empId, sizeof(e.empId))) {
+    if (util_read_str("请输入职工编号：", e.empId, sizeof(e.empId)) == 0) {
         return;
     }
-    if (!util_read_str("请输入身份证号：", e.idCard, sizeof(e.idCard))) {
+    if (util_read_str("请输入身份证号：", e.idCard, sizeof(e.idCard)) == 0) {
         return;
     }
-    if (!util_read_str("请输入姓名：", e.name, sizeof(e.name))) {
+    if (util_read_str("请输入姓名：", e.name, sizeof(e.name)) == 0) {
         return;
     }
-    if (!util_read_str("请输入住址：", e.address, sizeof(e.address))) {
+    if (util_read_str("请输入住址：", e.address, sizeof(e.address)) == 0) {
         return;
     }
-    if (!util_read_str("请输入联系电话：", e.phone, sizeof(e.phone))) {
+    if (util_read_str("请输入联系电话：", e.phone, sizeof(e.phone)) == 0) {
         return;
     }
-    if (!util_read_str("请输入所属部门名称：", e.deptName, sizeof(e.deptName))) {
+    if (util_read_str("请输入所属部门名称：", e.deptName, sizeof(e.deptName)) == 0) {
         return;
     }
 
@@ -318,7 +321,7 @@ static void ui_employee_modify(void)
     Employee updated;
     int ret;
 
-    if (!util_read_str("请输入要修改的职工编号：", empId, sizeof(empId))) {
+    if (util_read_str("请输入要修改的职工编号：", empId, sizeof(empId)) == 0) {
         return;
     }
     if (emp_find(empId, &oldEmp) != RES_OK) {
@@ -330,19 +333,19 @@ static void ui_employee_modify(void)
     ui_print_employee(&oldEmp);
 
     strcpy(updated.empId, oldEmp.empId);
-    if (!util_read_str("请输入新的身份证号：", updated.idCard, sizeof(updated.idCard))) {
+    if (util_read_str("请输入新的身份证号：", updated.idCard, sizeof(updated.idCard)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的姓名：", updated.name, sizeof(updated.name))) {
+    if (util_read_str("请输入新的姓名：", updated.name, sizeof(updated.name)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的住址：", updated.address, sizeof(updated.address))) {
+    if (util_read_str("请输入新的住址：", updated.address, sizeof(updated.address)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的联系电话：", updated.phone, sizeof(updated.phone))) {
+    if (util_read_str("请输入新的联系电话：", updated.phone, sizeof(updated.phone)) == 0) {
         return;
     }
-    if (!util_read_str("请输入新的所属部门名称：", updated.deptName, sizeof(updated.deptName))) {
+    if (util_read_str("请输入新的所属部门名称：", updated.deptName, sizeof(updated.deptName)) == 0) {
         return;
     }
 
@@ -375,7 +378,7 @@ static void ui_employee_delete(void)
     Employee e;
     int ret;
 
-    if (!util_read_str("请输入要删除的职工编号：", empId, sizeof(empId))) {
+    if (util_read_str("请输入要删除的职工编号：", empId, sizeof(empId)) == 0) {
         return;
     }
     if (emp_find(empId, &e) != RES_OK) {
@@ -385,7 +388,7 @@ static void ui_employee_delete(void)
 
     printf("待删除的职工：\n");
     ui_print_employee(&e);
-    if (!ui_confirm("确定删除吗？(y/n)：")) {
+    if (ui_confirm("确定删除吗？(y/n)：") == 0) {
         printf("已取消删除。\n");
         return;
     }
@@ -445,7 +448,7 @@ static void ui_employee_menu(void)
         printf("8. 排序\n");
         printf("0. 返回上一级\n");
 
-        if (!util_read_int("请选择：", &choice)) {
+        if (util_read_int("请选择：", &choice) == 0) {
             return;
         }
 
@@ -491,32 +494,32 @@ static void ui_salary_add(void)
 
     s.recordId[0] = '\0';
 
-    if (!util_read_str("请输入职工编号：", s.empId, sizeof(s.empId))) {
+    if (util_read_str("请输入职工编号：", s.empId, sizeof(s.empId)) == 0) {
         return;
     }
-    if (!util_read_money("请输入基本工资：", &s.basePay)) {
+    if (util_read_money("请输入基本工资：", &s.basePay) == 0) {
         return;
     }
-    if (!util_read_money("请输入职务工资：", &s.dutyPay)) {
+    if (util_read_money("请输入职务工资：", &s.dutyPay) == 0) {
         return;
     }
-    if (!util_read_money("请输入津贴：", &s.allowance)) {
+    if (util_read_money("请输入津贴：", &s.allowance) == 0) {
         return;
     }
-    if (!util_read_money("请输入医疗保险：", &s.medicalInsurance)) {
+    if (util_read_money("请输入医疗保险：", &s.medicalInsurance) == 0) {
         return;
     }
-    if (!util_read_money("请输入奖金：", &s.bonus)) {
+    if (util_read_money("请输入奖金：", &s.bonus) == 0) {
         return;
     }
-    if (!util_read_money("请输入公积金：", &s.housingFund)) {
+    if (util_read_money("请输入公积金：", &s.housingFund) == 0) {
         return;
     }
-    if (!util_read_money("请输入其他扣除项：", &s.otherDeduction)) {
+    if (util_read_money("请输入其他扣除项：", &s.otherDeduction) == 0) {
         return;
     }
-    if (!util_read_date("请输入发放日期（YYYY-MM-DD）：",
-                        s.issueDate, sizeof(s.issueDate))) {
+    if (util_read_date("请输入发放日期（YYYY-MM-DD）：",
+                        s.issueDate, sizeof(s.issueDate)) == 0) {
         return;
     }
 
@@ -548,7 +551,7 @@ static void ui_salary_modify(void)
     SalaryRecord updated;
     int ret;
 
-    if (!util_read_str("请输入要修改的工资记录序号：", recordId, sizeof(recordId))) {
+    if (util_read_str("请输入要修改的工资记录序号：", recordId, sizeof(recordId)) == 0) {
         return;
     }
     if (salary_find(recordId, &oldRecord) != RES_OK) {
@@ -560,32 +563,32 @@ static void ui_salary_modify(void)
     ui_print_salary(&oldRecord);
 
     strcpy(updated.recordId, oldRecord.recordId);
-    if (!util_read_str("请输入新的职工编号：", updated.empId, sizeof(updated.empId))) {
+    if (util_read_str("请输入新的职工编号：", updated.empId, sizeof(updated.empId)) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的基本工资：", &updated.basePay)) {
+    if (util_read_money("请输入新的基本工资：", &updated.basePay) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的职务工资：", &updated.dutyPay)) {
+    if (util_read_money("请输入新的职务工资：", &updated.dutyPay) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的津贴：", &updated.allowance)) {
+    if (util_read_money("请输入新的津贴：", &updated.allowance) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的医疗保险：", &updated.medicalInsurance)) {
+    if (util_read_money("请输入新的医疗保险：", &updated.medicalInsurance) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的奖金：", &updated.bonus)) {
+    if (util_read_money("请输入新的奖金：", &updated.bonus) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的公积金：", &updated.housingFund)) {
+    if (util_read_money("请输入新的公积金：", &updated.housingFund) == 0) {
         return;
     }
-    if (!util_read_money("请输入新的其他扣除项：", &updated.otherDeduction)) {
+    if (util_read_money("请输入新的其他扣除项：", &updated.otherDeduction) == 0) {
         return;
     }
-    if (!util_read_date("请输入新的发放日期（YYYY-MM-DD）：",
-                        updated.issueDate, sizeof(updated.issueDate))) {
+    if (util_read_date("请输入新的发放日期（YYYY-MM-DD）：",
+                        updated.issueDate, sizeof(updated.issueDate)) == 0) {
         return;
     }
 
@@ -616,7 +619,7 @@ static void ui_salary_delete(void)
     SalaryRecord s;
     int ret;
 
-    if (!util_read_str("请输入要删除的工资记录序号：", recordId, sizeof(recordId))) {
+    if (util_read_str("请输入要删除的工资记录序号：", recordId, sizeof(recordId)) == 0) {
         return;
     }
     if (salary_find(recordId, &s) != RES_OK) {
@@ -626,7 +629,7 @@ static void ui_salary_delete(void)
 
     printf("待删除的工资记录：\n");
     ui_print_salary(&s);
-    if (!ui_confirm("确定删除吗？(y/n)：")) {
+    if (ui_confirm("确定删除吗？(y/n)：") == 0) {
         printf("已取消删除。\n");
         return;
     }
@@ -683,7 +686,7 @@ static void ui_salary_menu(void)
         printf("7. 排序\n");
         printf("0. 返回上一级\n");
 
-        if (!util_read_int("请选择：", &choice)) {
+        if (util_read_int("请选择：", &choice) == 0) {
             return;
         }
 
@@ -724,7 +727,7 @@ static void ui_department_query_id(void)
     char deptId[ID_LEN];
     Department d;
 
-    if (!util_read_str("请输入部门编号：", deptId, sizeof(deptId))) {
+    if (util_read_str("请输入部门编号：", deptId, sizeof(deptId)) == 0) {
         return;
     }
     if (dept_find(deptId, &d) != RES_OK) {
@@ -742,7 +745,7 @@ static void ui_employee_query_id(void)
     char empId[ID_LEN];
     Employee e;
 
-    if (!util_read_str("请输入职工编号：", empId, sizeof(empId))) {
+    if (util_read_str("请输入职工编号：", empId, sizeof(empId)) == 0) {
         return;
     }
     if (emp_find(empId, &e) != RES_OK) {
@@ -763,7 +766,7 @@ static void ui_employee_query_name(void)
     int n;
     int found = 0;
 
-    if (!util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword))) {
+    if (util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword)) == 0) {
         return;
     }
 
@@ -773,7 +776,7 @@ static void ui_employee_query_name(void)
             continue;
         }
         if (strstr(e.name, keyword) != NULL) {
-            if (!found) {
+            if (found == 0) {
                 printf("查询结果：\n");
             }
             found++;
@@ -782,7 +785,7 @@ static void ui_employee_query_name(void)
         }
     }
 
-    if (!found) {
+    if (found == 0) {
         printf("未找到姓名匹配的职工。\n");
     }
 }
@@ -793,7 +796,7 @@ static void ui_salary_query_id(void)
     char recordId[ID_LEN];
     SalaryRecord s;
 
-    if (!util_read_str("请输入工资记录序号：", recordId, sizeof(recordId))) {
+    if (util_read_str("请输入工资记录序号：", recordId, sizeof(recordId)) == 0) {
         return;
     }
     if (salary_find(recordId, &s) != RES_OK) {
@@ -815,7 +818,7 @@ static void ui_salary_by_emp(void)
     int n;
     int found = 0;
 
-    if (!util_read_str("请输入职工编号：", empId, sizeof(empId))) {
+    if (util_read_str("请输入职工编号：", empId, sizeof(empId)) == 0) {
         return;
     }
     if (emp_find(empId, &e) != RES_OK) {
@@ -829,7 +832,7 @@ static void ui_salary_by_emp(void)
             continue;
         }
         if (strcmp(s.empId, empId) == 0) {
-            if (!found) {
+            if (found == 0) {
                 printf("\n职工 %s（%s）的工资记录：\n", e.empId, e.name);
             }
             found++;
@@ -838,7 +841,7 @@ static void ui_salary_by_emp(void)
         }
     }
 
-    if (!found) {
+    if (found == 0) {
         printf("该职工暂无工资记录。\n");
     }
 }
@@ -915,7 +918,7 @@ static void ui_name_salary_query(void)
     int salaryN;
     int found = 0;
 
-    if (!util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword))) {
+    if (util_read_str("请输入姓名或姓名片段：", keyword, sizeof(keyword)) == 0) {
         return;
     }
 
@@ -961,7 +964,7 @@ static void ui_name_salary_query(void)
         }
     }
 
-    if (!found) {
+    if (found == 0) {
         printf("未找到姓名匹配的职工。\n");
     }
 }
@@ -1041,7 +1044,7 @@ static void ui_stats_menu(void)
         printf("4. 部门工资统计\n");
         printf("0. 返回上一级\n");
 
-        if (!util_read_int("请选择：", &choice)) {
+        if (util_read_int("请选择：", &choice) == 0) {
             return;
         }
 
@@ -1073,7 +1076,7 @@ static void ui_employee_import(void)
     ImportReport report;
     int ret;
 
-    if (!util_read_str("请输入职工导入文件路径：", path, sizeof(path))) {
+    if (util_read_str("请输入职工导入文件路径：", path, sizeof(path)) == 0) {
         return;
     }
 
@@ -1110,7 +1113,7 @@ static void ui_file_reload(void)
     LoadReport report;
     int ret;
 
-    if (!ui_confirm("重新载入会覆盖内存中当前数据，确定继续吗？(y/n)：")) {
+    if (ui_confirm("重新载入会覆盖内存中当前数据，确定继续吗？(y/n)：") == 0) {
         printf("已取消重新载入。\n");
         return;
     }
@@ -1130,11 +1133,11 @@ static void ui_file_reload(void)
 /* 新建数据集 */
 static void ui_file_new_dataset(void)
 {
-    if (!ui_confirm("将清空当前全部部门、职工、工资记录，且无法恢复。继续吗？(y/n)：")) {
+    if (ui_confirm("将清空当前全部部门、职工、工资记录，且无法恢复。继续吗？(y/n)：") == 0) {
         printf("已取消新建数据集。\n");
         return;
     }
-    if (!ui_confirm("再次确认：确定清空并新建空数据集吗？(y/n)：")) {
+    if (ui_confirm("再次确认：确定清空并新建空数据集吗？(y/n)：") == 0) {
         printf("已取消新建数据集。\n");
         return;
     }
@@ -1158,7 +1161,7 @@ static void ui_file_menu(void)
         printf("3. 新建数据集\n");
         printf("0. 返回上一级\n");
 
-        if (!util_read_int("请选择：", &choice)) {
+        if (util_read_int("请选择：", &choice) == 0) {
             return;
         }
 
@@ -1187,10 +1190,10 @@ static void ui_department_sort(void)
     int desc;
     int ret;
 
-    if (!util_read_int("排序字段（0=编号，1=名称）：", &key)) {
+    if (util_read_int("排序字段（0=编号，1=名称）：", &key) == 0) {
         return;
     }
-    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+    if (util_read_int("排序方向（0=升序，1=降序）：", &desc) == 0) {
         return;
     }
 
@@ -1211,10 +1214,10 @@ static void ui_employee_sort(void)
     int desc;
     int ret;
 
-    if (!util_read_int("排序字段（0=编号，1=姓名，2=部门名称）：", &key)) {
+    if (util_read_int("排序字段（0=编号，1=姓名，2=部门名称）：", &key) == 0) {
         return;
     }
-    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+    if (util_read_int("排序方向（0=升序，1=降序）：", &desc) == 0) {
         return;
     }
 
@@ -1235,11 +1238,11 @@ static void ui_salary_sort(void)
     int desc;
     int ret;
 
-    if (!util_read_int("排序字段（0=记录序号，1=发放日期，2=应发工资，3=实发工资）：",
-                       &key)) {
+    if (util_read_int("排序字段（0=记录序号，1=发放日期，2=应发工资，3=实发工资）：",
+                       &key) == 0) {
         return;
     }
-    if (!util_read_int("排序方向（0=升序，1=降序）：", &desc)) {
+    if (util_read_int("排序方向（0=升序，1=降序）：", &desc) == 0) {
         return;
     }
 
@@ -1258,7 +1261,7 @@ int ui_run(void)
 
     for (;;) {
         print_main_menu();
-        if (!util_read_int("请输入菜单编号: ", &choice)) {
+        if (util_read_int("请输入菜单编号: ", &choice) == 0) {
             printf("\n输入结束，程序退出。\n");
             return 0;
         }

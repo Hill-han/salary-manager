@@ -17,7 +17,10 @@ static int g_salaryCapacity = 0;
 /* 判断金额是否合法：非负且有限 */
 static int salary_amount_valid(double x)
 {
-    return x >= 0.0 && x <= DBL_MAX;
+    if (x >= 0.0 && x <= DBL_MAX) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 校验工资记录字段；合法返回 1 */
@@ -27,34 +30,24 @@ static int salary_validate(const SalaryRecord *r)
         return 0;
     }
 
-    if (r->recordId[0] == '\0' ||
-        r->empId[0] == '\0' ||
-        r->issueDate[0] == '\0') {
+    if (r->recordId[0] == '\0' || r->empId[0] == '\0' || r->issueDate[0] == '\0') {
         return 0;
     }
 
-    if (strlen(r->recordId) >= ID_LEN ||
-        strlen(r->empId) >= ID_LEN) {
+    if (strlen(r->recordId) >= ID_LEN || strlen(r->empId) >= ID_LEN) {
         return 0;
     }
 
-    if (strchr(r->recordId, '|') != NULL ||
-        strchr(r->empId, '|') != NULL ||
-        strchr(r->issueDate, '|') != NULL) {
+    if (strchr(r->recordId, '|') != NULL || strchr(r->empId, '|') != NULL || strchr(r->issueDate, '|') != NULL) {
         return 0;
     }
 
-    if (!salary_amount_valid(r->basePay) ||
-        !salary_amount_valid(r->dutyPay) ||
-        !salary_amount_valid(r->allowance) ||
-        !salary_amount_valid(r->medicalInsurance) ||
-        !salary_amount_valid(r->bonus) ||
-        !salary_amount_valid(r->housingFund) ||
-        !salary_amount_valid(r->otherDeduction)) {
+    if (salary_amount_valid(r->basePay) == 0 || salary_amount_valid(r->dutyPay) == 0 || salary_amount_valid(r->allowance) == 0 || salary_amount_valid(r->medicalInsurance) == 0 || salary_amount_valid(r->bonus) == 0 || salary_amount_valid(r->housingFund) == 0 || salary_amount_valid(r->otherDeduction) == 0) 
+	{
         return 0;
     }
 
-    if (!util_date_valid(r->issueDate)) {
+    if (util_date_valid(r->issueDate) == 0) {
         return 0;
     }
 
@@ -74,11 +67,8 @@ static int salary_max_sequence(void)
 
             errno = 0;
             value = strtol(g_salaries[i].recordId + 1, &end, 10);
-            if (end != g_salaries[i].recordId + 1 &&
-                *end == '\0' &&
-                errno == 0 &&
-                value > 0 &&
-                value <= INT_MAX) {
+            if (end != g_salaries[i].recordId + 1 && *end == '\0' && errno == 0 && value > 0 && value <= INT_MAX) 
+			{
                 if ((int)value > maxValue) {
                     maxValue = (int)value;
                 }
@@ -96,7 +86,7 @@ static void salary_generate_id(char *buf)
 
     for (;;) {
         sprintf(buf, "G%05d", next);
-        if (!salary_exists(buf)) {
+        if (salary_exists(buf) == 0) {
             return;
         }
         next++;
@@ -152,7 +142,10 @@ int salary_find(const char *recordId, SalaryRecord *out)
 int salary_exists(const char *recordId)
 {
     SalaryRecord tmp;
-    return salary_find(recordId, &tmp) == RES_OK ? 1 : 0;
+    if (salary_find(recordId, &tmp) == RES_OK) {
+        return 1;
+    }
+    return 0;
 }
 
 /* 统计某职工的工资记录数 */
@@ -192,7 +185,7 @@ int salary_latest_by_emp(const char *empId, SalaryRecord *out)
             continue;
         }
 
-        if (!found ||
+        if (found == 0 ||
             strcmp(g_salaries[i].issueDate, best.issueDate) > 0 ||
             (strcmp(g_salaries[i].issueDate, best.issueDate) == 0 &&
              strcmp(g_salaries[i].recordId, best.recordId) > 0)) {
@@ -201,7 +194,7 @@ int salary_latest_by_emp(const char *empId, SalaryRecord *out)
         }
     }
 
-    if (!found) {
+    if (found == 0) {
         return RES_NOT_FOUND;
     }
 
@@ -253,11 +246,11 @@ int salary_add(SalaryRecord *r)
         salary_generate_id(r->recordId);
     }
 
-    if (!salary_validate(r)) {
+    if (salary_validate(r) == 0) {
         return RES_INVALID;
     }
 
-    if (!emp_exists(r->empId)) {
+    if (emp_exists(r->empId) == 0) {
         return RES_NOT_FOUND;
     }
 
@@ -268,9 +261,12 @@ int salary_add(SalaryRecord *r)
     }
 
     if (g_salaryCount >= g_salaryCapacity) {
-        newCapacity = (g_salaryCapacity == 0 ? 8 : g_salaryCapacity * 2);
-        newArray = (SalaryRecord *)realloc(g_salaries,
-                                           (size_t)newCapacity * sizeof(SalaryRecord));
+        if (g_salaryCapacity == 0) {
+            newCapacity = 8;
+        } else {
+            newCapacity = g_salaryCapacity * 2;
+        }
+        newArray = (SalaryRecord *)realloc(g_salaries, (size_t)newCapacity * sizeof(SalaryRecord));
         if (newArray == NULL) {
             return RES_NO_MEMORY;
         }
@@ -304,8 +300,8 @@ int salary_update(const char *recordId, const SalaryRecord *newData)
         return RES_NOT_FOUND;
     }
 
-    if (strlen(newData->empId) >= sizeof(candidate.empId) ||
-        strlen(newData->issueDate) >= sizeof(candidate.issueDate)) {
+    if (strlen(newData->empId) >= sizeof(candidate.empId) || strlen(newData->issueDate) >= sizeof(candidate.issueDate)) 
+	{
         return RES_INVALID;
     }
 
@@ -320,10 +316,10 @@ int salary_update(const char *recordId, const SalaryRecord *newData)
     candidate.otherDeduction = newData->otherDeduction;
     strcpy(candidate.issueDate, newData->issueDate);
 
-    if (!salary_validate(&candidate)) {
+    if (salary_validate(&candidate) == 0) {
         return RES_INVALID;
     }
-    if (!emp_exists(candidate.empId)) {
+    if (emp_exists(candidate.empId) == 0) {
         return RES_NOT_FOUND;
     }
 

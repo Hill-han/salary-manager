@@ -63,7 +63,7 @@ static int load_departments(int *loaded, int *skipped)
     }
 
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strchr(line, '\n') == NULL && !feof(fp)) {
+        if (strchr(line, '\n') == NULL && feof(fp) == 0) {
             while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
                 ;
             }
@@ -171,7 +171,7 @@ static int load_employees(int *loaded, int *skipped)
     }
 
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strchr(line, '\n') == NULL && !feof(fp)) {
+        if (strchr(line, '\n') == NULL && feof(fp) == 0) {
             while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
                 ;
             }
@@ -269,7 +269,7 @@ static int parse_amount(const char *s, double *out)
     if (end == s || *end != '\0' || errno == ERANGE) {
         return 0;
     }
-    if (!(x >= 0.0 && x <= DBL_MAX)) {
+    if ((x >= 0.0 && x <= DBL_MAX) == 0) {
         return 0;
     }
 
@@ -303,7 +303,7 @@ static int load_salaries(int *loaded, int *skipped)
     }
 
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strchr(line, '\n') == NULL && !feof(fp)) {
+        if (strchr(line, '\n') == NULL && feof(fp) == 0) {
             while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
                 ;
             }
@@ -339,13 +339,13 @@ static int load_salaries(int *loaded, int *skipped)
         strcpy(s.recordId, fields[0]);
         strcpy(s.empId, fields[1]);
 
-        if (!parse_amount(fields[2], &s.basePay) ||
-            !parse_amount(fields[3], &s.dutyPay) ||
-            !parse_amount(fields[4], &s.allowance) ||
-            !parse_amount(fields[5], &s.medicalInsurance) ||
-            !parse_amount(fields[6], &s.bonus) ||
-            !parse_amount(fields[7], &s.housingFund) ||
-            !parse_amount(fields[8], &s.otherDeduction)) {
+        if (parse_amount(fields[2], &s.basePay) == 0 ||
+            parse_amount(fields[3], &s.dutyPay) == 0 ||
+            parse_amount(fields[4], &s.allowance) == 0 ||
+            parse_amount(fields[5], &s.medicalInsurance) == 0 ||
+            parse_amount(fields[6], &s.bonus) == 0 ||
+            parse_amount(fields[7], &s.housingFund) == 0 ||
+            parse_amount(fields[8], &s.otherDeduction) == 0) {
             (*skipped)++;
             continue;
         }
@@ -478,7 +478,7 @@ int file_import_employees(const char *path, ImportReport *report)
     }
 
     while (fgets(line, sizeof(line), fp) != NULL) {
-        if (strchr(line, '\n') == NULL && !feof(fp)) {
+        if (strchr(line, '\n') == NULL && feof(fp) == 0) {
             while ((ch = fgetc(fp)) != '\n' && ch != EOF) {
                 ;
             }
