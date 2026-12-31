@@ -143,4 +143,4 @@ tests/      测试用例和批量导入测试文件
 data/       程序运行数据文件
 ```
 
-测试用例见 `tests/test_cases.md`，设计文档见 `docs/design.md`。
+测试用例见 `tests/test_cases.md`，设计文档见 `docs/design.md`，答辩准备见 `docs/答辩准备.md`。
